@@ -3,7 +3,8 @@ import { promises as dns } from 'dns'
 import {
   RPCS,
   HTTP_PORT,
-  BLOCKCHAIN
+  BLOCKCHAIN,
+  ROOT_LOCATION
 } from './config.js'
 import onchfs from './onchfs.js'
 
@@ -24,8 +25,8 @@ app.use(async (req, res, next) => {
   let resolved = false
   if (req.path === '/') {
     return res
-      .header({ Location: '/@onchfs.io/'})
-      .status(307)i
+      .header({ Location: ROOT_LOCATION})
+      .status(307)
       .send('REDIRECT')
   }
   if (req.path.indexOf('/@') === 0) {
