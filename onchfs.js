@@ -655,7 +655,7 @@ function createProxyResolver(controllers) {
         return {
           blockchain: h.blockchain,
           resolverWithContract: (address) => {
-            address = address || DEFAULT_CONTRACTS[h.blockchain];
+            address = address || h.contract || DEFAULT_CONTRACTS[h.blockchain];
             if (!address) {
               throw new Error(
                 `no contract address was found; neither can it be inferred from the context (${h.blockchain}) nor has it been provided during resolution.`

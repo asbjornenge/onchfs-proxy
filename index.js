@@ -4,17 +4,17 @@ import {
   RPCS,
   HTTP_PORT,
   BLOCKCHAIN,
+  CONTRACTS,
   ROOT_LOCATION
 } from './config.js'
 import onchfs from './onchfs.js'
 
 const app = express()
-const resolver = onchfs.resolver.create([
-  {
-    blockchain: BLOCKCHAIN, 
-    rpcs: RPCS 
-  },
-])
+const resolver = onchfs.resolver.create(
+  CONTRACTS.length > 0
+    ? CONTRACTS.map(contract => ({ blockchain: BLOCKCHAIN, rpcs: RPCS, contract }))
+    : [{ blockchain: BLOCKCHAIN, rpcs: RPCS }]
+)
 dns.setServers(['8.8.8.8'])
 
 app.use(async (req, res, next) => {
