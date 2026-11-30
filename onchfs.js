@@ -721,16 +721,23 @@ function createProxyResolver(controllers) {
     async getInodeAtPath(cid, path, authority) {
       const resolvers = orderedResolversFromAuthority(authority);
       let res = null;
+      // the contract's FAILWITH, as text or (Tezos X) hex encoded bytes
+      const notFound = (err) => /INODE_NOT_FOUND|494e4f44455f4e4f545f464f554e44/i.test(String(err?.message ?? err) + JSON.stringify(err?.body ?? ""));
+      let allNotFound = resolvers.length > 0;
       for (const resolver of resolvers) {
         try {
           res = await resolver.resolverWithContract(authority?.contract).getInodeAtPath(cid, path);
           break;
         } catch (err) {
+          if (!notFound(err)) allNotFound = false;
           continue;
         }
       }
       if (res)
         return res;
+      // every chain answered "not found": a 404, not a server error
+      else if (allNotFound)
+        return null;
       else
         throw new Error(
           "searched all available blockchains, resource not found."
