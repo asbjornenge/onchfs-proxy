@@ -10,10 +10,14 @@ import {
 import onchfs from './onchfs.js'
 
 const app = express()
+// one resolver per RPC node and contract, tried in order: a node that fails
+// (down, or stuck) is skipped for the next one
 const resolver = onchfs.resolver.create(
-  CONTRACTS.length > 0
-    ? CONTRACTS.map(contract => ({ blockchain: BLOCKCHAIN, rpcs: RPCS, contract }))
-    : [{ blockchain: BLOCKCHAIN, rpcs: RPCS }]
+  RPCS.flatMap(rpc =>
+    CONTRACTS.length > 0
+      ? CONTRACTS.map(contract => ({ blockchain: BLOCKCHAIN, rpcs: [rpc], contract }))
+      : [{ blockchain: BLOCKCHAIN, rpcs: [rpc] }]
+  )
 )
 dns.setServers(['8.8.8.8'])
 

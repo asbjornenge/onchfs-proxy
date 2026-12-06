@@ -723,20 +723,22 @@ function createProxyResolver(controllers) {
       let res = null;
       // the contract's FAILWITH, as text or (Tezos X) hex encoded bytes
       const notFound = (err) => /INODE_NOT_FOUND|494e4f44455f4e4f545f464f554e44/i.test(String(err?.message ?? err) + JSON.stringify(err?.body ?? ""));
-      let allNotFound = resolvers.length > 0;
+      const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+      let anyNotFound = false;
       for (const resolver of resolvers) {
         try {
-          res = await resolver.resolverWithContract(authority?.contract).getInodeAtPath(cid, path);
+          res = await within(resolver.resolverWithContract(authority?.contract).getInodeAtPath(cid, path), 15000);
           break;
         } catch (err) {
-          if (!notFound(err)) allNotFound = false;
+          if (notFound(err)) anyNotFound = true;
+          else console.error("resolver failed:", String(err?.message ?? err).slice(0, 200));
           continue;
         }
       }
       if (res)
         return res;
-      // every chain answered "not found": a 404, not a server error
-      else if (allNotFound)
+      // a working node says it does not exist (others may have failed): a 404, not a server error
+      else if (anyNotFound)
         return null;
       else
         throw new Error(
