@@ -654,6 +654,7 @@ function createProxyResolver(controllers) {
         }
         return {
           blockchain: h.blockchain,
+          contract: h.contract || DEFAULT_CONTRACTS[h.blockchain],
           resolverWithContract: (address) => {
             address = address || h.contract || DEFAULT_CONTRACTS[h.blockchain];
             if (!address) {
@@ -724,21 +725,25 @@ function createProxyResolver(controllers) {
       // the contract's FAILWITH, as text or (Tezos X) hex encoded bytes
       const notFound = (err) => /INODE_NOT_FOUND|494e4f44455f4e4f545f464f554e44/i.test(String(err?.message ?? err) + JSON.stringify(err?.body ?? ""));
       const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
-      let anyNotFound = false;
+      // contracts that some working node has answered "not found" for
+      const answered = new Set();
+      const contractOf = (resolver) => authority?.contract || resolver.contract;
       for (const resolver of resolvers) {
+        if (answered.has(contractOf(resolver))) continue;
         try {
           res = await within(resolver.resolverWithContract(authority?.contract).getInodeAtPath(cid, path), 15000);
           break;
         } catch (err) {
-          if (notFound(err)) anyNotFound = true;
+          if (notFound(err)) answered.add(contractOf(resolver));
           else console.error("resolver failed:", String(err?.message ?? err).slice(0, 200));
           continue;
         }
       }
       if (res)
         return res;
-      // a working node says it does not exist (others may have failed): a 404, not a server error
-      else if (anyNotFound)
+      // a 404 only when every contract has been asked by a node that answered;
+      // a fallback contract's "not found" says nothing about the main one
+      else if (resolvers.every((r) => answered.has(contractOf(r))))
         return null;
       else
         throw new Error(
